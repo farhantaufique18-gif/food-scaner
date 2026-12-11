@@ -2,7 +2,8 @@ import { ok } from "@/lib/api";
 import { aiModelId, analyzeFoodImage, isMockAi, pingAi } from "@/lib/ai/analyze";
 import { resolveItem } from "@/lib/nutrition";
 import type { Profile } from "@/lib/types";
-import { databaseUrl } from "@/lib/db";
+import { databaseUrl, getRepo } from "@/lib/db";
+import { buildEntry } from "@/lib/service";
 import { searchUsda, usdaKey } from "@/lib/nutrition/usda";
 
 // Reports which real services are connected. Deep checks need ?deep=1&key=HEALTH_KEY.
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
   } catch (e) {
     checks.usda = `failed: ${(e as Error).message}`;
   }
-  const models = (url.searchParams.get("models") || aiModelId()).split(",").slice(0, 8);
+  const models = url.searchParams.get("storage") === "1" ? [] : (url.searchParams.get("models") || aiModelId()).split(",").slice(0, 8);
   for (const m of models) {
     try {
       checks[`ai:${m}`] = (await pingAi(m)) ? "ok" : "empty reply";
@@ -32,6 +33,25 @@ export async function GET(req: Request) {
       checks[`ai:${m}`] = `failed: ${(e as Error).message.slice(0, 120)}`;
     }
   }
+  // Storage round trip with a throwaway user id (cleaned up afterwards).
+  if (url.searchParams.get("storage") === "1") {
+    const repo = getRepo();
+    const uid = "00000000-0000-4000-8000-000000000000";
+    try {
+      const date = "2000-01-01";
+      const e = buildEntry({ userId: uid, date, mealType: "lunch", items: [{ name: "test", grams: 100, per100g: { calories: 100, protein: 1, carbs: 1, fat: 1, fiber: 0, sugar: 0, saturated_fat: 0, cholesterol: 0, sodium: 0, potassium: 0, calcium: 0, iron: 0, magnesium: 0, zinc: 0, phosphorus: 0 }, source: "manual", source_detail: "", confidence: 1 }] });
+      await repo.saveEntry(uid, e);
+      const listed = await repo.listEntries(uid, date, date);
+      const got = await repo.getEntry(uid, e.id);
+      const otherUser = await repo.getEntry("00000000-0000-4000-8000-000000000001", e.id);
+      const deleted = await repo.deleteEntry(uid, e.id);
+      const after = await repo.listEntries(uid, date, date);
+      checks.storage = `${repo.kind}: saved+listed=${listed.length === 1}, get=${!!got}, other-user-blocked=${otherUser === null}, deleted=${deleted && after.length === 0}`;
+    } catch (err) {
+      checks.storage = `failed: ${(err as Error).message.slice(0, 200)}`;
+    }
+  }
+
   // Optional end-to-end photo test: &image=<https url of a food photo>
   const imageUrl = url.searchParams.get("image");
   let photo: unknown = undefined;
