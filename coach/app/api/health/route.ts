@@ -22,10 +22,13 @@ export async function GET(req: Request) {
   } catch (e) {
     checks.usda = `failed: ${(e as Error).message}`;
   }
-  try {
-    checks.ai = (await pingAi()) ? "ok" : "empty reply";
-  } catch (e) {
-    checks.ai = `failed: ${(e as Error).message.slice(0, 200)}`;
+  const models = (url.searchParams.get("models") || aiModelId()).split(",").slice(0, 8);
+  for (const m of models) {
+    try {
+      checks[`ai:${m}`] = (await pingAi(m)) ? "ok" : "empty reply";
+    } catch (e) {
+      checks[`ai:${m}`] = `failed: ${(e as Error).message.slice(0, 120)}`;
+    }
   }
   return ok({ config, checks });
 }

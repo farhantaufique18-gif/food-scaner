@@ -20,12 +20,12 @@ export function isMockAi() {
   return process.env.AI_PROVIDER === "mock" && process.env.NODE_ENV !== "production";
 }
 
-function gatewayModel() {
+function gatewayModel(modelId = aiModelId()) {
   const apiKey = process.env.AI_API_KEY || process.env.AI_GATEWAY_API_KEY;
   if (!apiKey && !process.env.VERCEL_OIDC_TOKEN && !process.env.VERCEL) {
     throw new AiError("AI is not configured. Set AI_API_KEY (AI Gateway key) or deploy on Vercel.", "ai_not_configured");
   }
-  return createGateway(apiKey ? { apiKey } : {})(aiModelId());
+  return createGateway(apiKey ? { apiKey } : {})(modelId);
 }
 
 export async function analyzeFoodImage(opts: {
@@ -77,8 +77,8 @@ export async function analyzeFoodImage(opts: {
 }
 
 /** Cheap text-only check used by the health endpoint. */
-export async function pingAi(): Promise<boolean> {
+export async function pingAi(modelId?: string): Promise<boolean> {
   if (isMockAi()) return true;
-  const r = await generateText({ model: gatewayModel(), prompt: "Reply with OK", maxOutputTokens: 5, abortSignal: AbortSignal.timeout(20_000) });
+  const r = await generateText({ model: gatewayModel(modelId), prompt: "Reply with OK", maxOutputTokens: 5, abortSignal: AbortSignal.timeout(20_000) });
   return r.text.length > 0;
 }
