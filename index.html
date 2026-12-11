@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free Food & Barcode Check</title>
+  <meta name="theme-color" content="#111827" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Food Check" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Arial, sans-serif;
+      max-width: 660px;
+      margin: 0 auto;
+      padding: 16px;
+      background: #f4f6f8;
+      color: #111827;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    h1 { font-size: 1.3rem; margin: 0 0 6px; }
+    .sub { font-size: 0.9rem; color: #4b5563; margin: 0 0 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      background: #f9fafb;
+      cursor: pointer;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+    input[type="text"], input[type="number"], select {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.95rem;
+    }
+    input[type="text"] { flex: 1; min-width: 180px; }
+    input[type="number"] { width: 82px; }
+    button {
+      padding: 10px 15px;
+      border-radius: 10px;
+      border: none;
+      background: #111827;
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button.secondary { background: #374151; }
+    #scannerBox {
+      display: none;
+      margin-top: 12px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+    }
+    #camVideo {
+      width: 100%;
+      max-height: 260px;
+      display: block;
+      object-fit: cover;
+    }
+    .status { font-size: 0.88rem; color: #1d4ed8; font-weight: 600; margin-top: 8px; }
+
+    @keyframes redFlash {
+      0%, 100% { background: #fee2e2; color: #7f1d1d; border-color: #dc2626; }
+      50% { background: #dc2626; color: #ffffff; border-color: #7f1d1d; }
+    }
+    .alert-red {
+      border: 3px solid #dc2626;
+      border-radius: 12px;
+      padding: 14px;
+      animation: redFlash 0.85s infinite;
+      font-weight: 700;
+    }
+    .alert-ok {
+      border: 2px solid #16a34a;
+      background: #dcfce7;
+      color: #14532d;
+      border-radius: 12px;
+      padding: 14px;
+      font-weight: 700;
+    }
+    .reason-list { margin: 8px 0 0; padding-left: 18px; font-weight: 600; }
+    .reason-list li { margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; font-size: 0.9rem; }
+    .note { font-size: 0.78rem; color: #6b7280; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Free Food, Barcode & Mineral Check</h1>
+    <p class="sub">No API key needed. Select your health conditions, point the camera at a snack barcode, and get instant details.</p>
+
+    <strong>1. Select all conditions that apply:</strong>
+    <div class="chips" id="condList">
+      <label class="chip"><input type="checkbox" value="diabetes" checked /> Diabetes / Sugar Spike</label>
+      <label class="chip"><input type="checkbox" value="bp" checked /> High BP</label>
+      <label class="chip"><input type="checkbox" value="cholesterol" checked /> High Cholesterol</label>
+      <label class="chip"><input type="checkbox" value="kidney" /> Kidney Care</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>2. Scan Barcode With Camera or Search Food</strong>
+    <div class="row">
+      <button type="button" id="startCamBtn" onclick="startBarcodeScan()">Scan Barcode Camera</button>
+      <button type="button" class="secondary" id="stopCamBtn" onclick="stopBarcodeScan()" style="display:none;">Stop Camera</button>
+    </div>
+
+    <div id="scannerBox">
+      <video id="camVideo" playsinline muted></video>
+    </div>
+
+    <div class="row">
+      <input type="text" id="foodQuery" placeholder="Barcode or food (e.g. 3017620422003, chips, biscuits)" />
+      <select id="quickPick" onchange="applyQuickPick()">
+        <option value="">Quick items...</option>
+        <option value="chips">Potato Chips (50g)</option>
+        <option value="biscuits">Sweet Biscuits (60g)</option>
+        <option value="burger">Fast Food Burger & Fries</option>
+        <option value="soda">Sweetened Soda / Drink</option>
+        <option value="banana">Fresh Banana</option>
+      </select>
+      <label>Servings: <input type="number" id="servings" value="1" min="0.5" max="10" step="0.5" /></label>
+      <button type="button" onclick="checkFood()">Check</button>
+    </div>
+    <div id="statusMsg" class="status"></div>
+  </div>
+
+  <div id="output"></div>
+
+  <script type="module">
+    let zxingControls = null;
+    let activeStream = null;
+    let scanFrameId = null;
+    let scanning = false;
+
+    const LOCAL_FOODS = {
+      chips: {
+        name: "Salted Potato Chips (1 pack ~50g)",
+        cal: 270, carbs: 26, sugar: 0.5, fiber: 2, protein: 3, fat: 17, satFat: 6,
+        minerals: { Sodium: 340, Potassium: 560, Calcium: 12, Iron: 0.8, Magnesium: 28, Zinc: 0.3 }
+      },
+      biscuits: {
+        name: "Sweet Cream Biscuits (~60g)",
+        cal: 290, carbs: 42, sugar: 18, fiber: 1.2, protein: 3.5, fat: 12, satFat: 5.5,
+        minerals: { Sodium: 210, Potassium: 85, Calcium: 35, Iron: 1.4, Magnesium: 15, Zinc: 0.4 }
+      },
+      burger: {
+        name: "Fast Food Burger & Fries",
+        cal: 680, carbs: 62, sugar: 9, fiber: 4, protein: 28, fat: 35, satFat: 13,
+        minerals: { Sodium: 1180, Potassium: 620, Calcium: 190, Iron: 3.8, Magnesium: 48, Zinc: 4.1 }
+      },
+      soda: {
+        name: "Sweetened Soda / Fizzy Drink (330ml)",
+        cal: 140, carbs: 35, sugar: 35, fiber: 0, protein: 0, fat: 0, satFat: 0,
+        minerals: { Sodium: 25, Potassium: 5, Calcium: 4, Iron: 0.1, Magnesium: 2, Zinc: 0.05 }
+      },
+      banana: {
+        name: "Fresh Banana (Medium ~118g)",
+        cal: 105, carbs: 27, sugar: 14, fiber: 3.1, protein: 1.3, fat: 0.4, satFat: 0.1,
+        minerals: { Sodium: 1, Potassium: 422, Calcium: 6, Iron: 0.3, Magnesium: 32, Zinc: 0.2 }
+      }
+    };
+
+    window.applyQuickPick = function () {
+      const val = document.getElementById("quickPick").value;
+      if (val) {
+        document.getElementById("foodQuery").value = val;
+        window.checkFood();
+      }
+    };
+
+    async function handleBarcodeFound(code) {
+      if (!scanning || !code) return;
+      scanning = false;
+      const cleanCode = String(code).trim();
+      document.getElementById("foodQuery").value = cleanCode;
+      document.getElementById("statusMsg").textContent = `Barcode detected: ${cleanCode} — looking up food...`;
+      await window.stopBarcodeScan();
+      await window.checkFood();
+    }
+
+    window.startBarcodeScan = async function () {
+      const status = document.getElementById("statusMsg");
+      const box = document.getElementById("scannerBox");
+      const video = document.getElementById("camVideo");
+      const startBtn = document.getElementById("startCamBtn");
+      const stopBtn = document.getElementById("stopCamBtn");
+
+      await window.stopBarcodeScan();
+      scanning = true;
+      box.style.display = "block";
+      startBtn.style.display = "none";
+      stopBtn.style.display = "inline-block";
+      status.textContent = "Opening rear camera... point at a snack barcode.";
+
+      try {
+        if ("BarcodeDetector" in globalThis) {
+          const detector = new BarcodeDetector({
+            formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39"]
+          });
+          activeStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" } },
+            audio: false
+          });
+          video.srcObject = activeStream;
+          await video.play();
+
+          const tick = async () => {
+            if (!scanning) return;
+            try {
+              if (video.readyState >= 2) {
+                const codes = await detector.detect(video);
+                if (codes && codes.length > 0 && codes[0].rawValue) {
+                  await handleBarcodeFound(codes[0].rawValue);
+                  return;
+                }
+              }
+            } catch (_) {}
+            scanFrameId = requestAnimationFrame(tick);
+          };
+          scanFrameId = requestAnimationFrame(tick);
+          return;
+        }
+
+        // Fallback for browsers without BarcodeDetector using @zxing/browser
+        const { BrowserMultiFormatReader } = await import("https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/+esm");
+        const reader = new BrowserMultiFormatReader();
+        zxingControls = await reader.decodeFromConstraints(
+          { video: { facingMode: { ideal: "environment" } } },
+          video,
+          (result) => {
+            if (result && result.getText()) {
+              handleBarcodeFound(result.getText());
+            }
+          }
+        );
+      } catch (err) {
+        status.textContent = `Camera error: ${err.message}. You can still type a barcode or food name.`;
+        await window.stopBarcodeScan();
+      }
+    };
+
+    window.stopBarcodeScan = async function () {
+      scanning = false;
+      if (scanFrameId) {
+        cancelAnimationFrame(scanFrameId);
+        scanFrameId = null;
+      }
+      if (zxingControls && typeof zxingControls.stop === "function") {
+        zxingControls.stop();
+        zxingControls = null;
+      }
+      if (activeStream) {
+        activeStream.getTracks().forEach((t) => t.stop());
+        activeStream = null;
+      }
+      const video = document.getElementById("camVideo");
+      if (video) video.srcObject = null;
+      document.getElementById("scannerBox").style.display = "none";
+      document.getElementById("startCamBtn").style.display = "inline-block";
+      document.getElementById("stopCamBtn").style.display = "none";
+    };
+
+    async function fetchFromOpenFoodFacts(query) {
+      const trimmed = query.trim();
+      if (/^\d{8,14}$/.test(trimmed)) {
+        const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${trimmed}.json`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data.status !== 1 || !data.product) return null;
+        return mapOffProduct(data.product);
+      }
+
+      const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(trimmed)}&search_simple=1&action=process&json=1&page_size=1`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.json();
+      const p = data.products && data.products[0];
+      return p ? mapOffProduct(p) : null;
+    }
+
+    function mapOffProduct(p) {
+      const n = p.nutriments || {};
+      // Use per-serving values only when the product lists them; otherwise use per 100 g.
+      const hasServing = n["energy-kcal_serving"] != null || n["carbohydrates_serving"] != null;
+      const sfx = hasServing ? "_serving" : "_100g";
+      const num = (key) => (n[key + sfx] != null && n[key + sfx] !== "" ? Number(n[key + sfx]) : null);
+      const mg = (key, dp = 0) => {
+        const v = num(key);
+        return v == null ? null : +(v * 1000).toFixed(dp);
+      };
+      const basis = hasServing ? `per serving${p.serving_size ? " (" + p.serving_size + ")" : ""}` : "per 100 g";
+
+      return {
+        name: (p.product_name || "Scanned product") + (p.brands ? " – " + p.brands : ""),
+        basis,
+        cal: num("energy-kcal"),
+        carbs: num("carbohydrates"),
+        sugar: num("sugars"),
+        fiber: num("fiber"),
+        protein: num("proteins"),
+        fat: num("fat"),
+        satFat: num("saturated-fat"),
+        minerals: {
+          Sodium: mg("sodium"),
+          Potassium: mg("potassium"),
+          Calcium: mg("calcium"),
+          Iron: mg("iron", 1),
+          Magnesium: mg("magnesium"),
+          Zinc: mg("zinc", 1)
+        }
+      };
+    }
+
+    function esc(t) {
+      return String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    window.checkFood = async function () {
+      const status = document.getElementById("statusMsg");
+      const rawQuery = (document.getElementById("foodQuery").value || document.getElementById("quickPick").value || "").trim().toLowerCase();
+      const srv = parseFloat(document.getElementById("servings").value) || 1;
+      const conds = Array.from(document.querySelectorAll("#condList input:checked")).map((c) => c.value);
+
+      if (!rawQuery) {
+        status.textContent = "Scan a barcode, type a food name, or pick a quick item.";
+        return;
+      }
+
+      let item = null;
+      for (const [k, v] of Object.entries(LOCAL_FOODS)) {
+        if (rawQuery.includes(k)) { item = v; break; }
+      }
+
+      if (!item) {
+        try {
+          status.textContent = "Looking up barcode/food on Open Food Facts...";
+          item = await fetchFromOpenFoodFacts(rawQuery);
+        } catch (_) {
+          item = null;
+        }
+      }
+
+      if (!item) {
+        status.textContent = "Barcode or food not found—try another item or enter a food name.";
+        return;
+      }
+
+      const scale = (v, dp = 1) => (v == null || isNaN(v) ? null : +(v * srv).toFixed(dp));
+      const show = (v, unit) => (v == null ? "N/A" : `${v} ${unit}`);
+      const cal = scale(item.cal, 0);
+      const carbs = scale(item.carbs);
+      const sugar = scale(item.sugar);
+      const satFat = scale(item.satFat);
+      const na = scale(item.minerals.Sodium, 0);
+      const k = scale(item.minerals.Potassium, 0);
+      const basis = item.basis || "per serving";
+      const missing = [cal, carbs, sugar, satFat, na].some((v) => v == null);
+
+      const reasons = [];
+      if (sugar != null && sugar >= 15) reasons.push(`High sugar (${sugar} g) in ${srv} serving(s) — can spike blood sugar.`);
+      if (na != null && na >= 450) reasons.push(`High sodium (${na} mg) in ${srv} serving(s) — heavy salt load.`);
+      if (satFat != null && satFat >= 5) reasons.push(`High saturated fat (${satFat} g) in ${srv} serving(s).`);
+
+      if (conds.includes("diabetes") && (sugar >= 10 || carbs >= 30 || cal >= 350) && (sugar != null || carbs != null || cal != null)) {
+        reasons.push(`Diabetes / Sugar Spike: ${show(carbs, "g")} carbs and ${show(sugar, "g")} sugar at ${srv} serving(s) may spike blood sugar.`);
+      }
+      if (conds.includes("bp") && na != null && na >= 250) {
+        reasons.push(`High BP: ${na} mg sodium at ${srv} serving(s) can raise blood pressure.`);
+      }
+      if (conds.includes("cholesterol") && satFat != null && satFat >= 3.5) {
+        reasons.push(`High Cholesterol: ${satFat} g saturated fat at ${srv} serving(s) can raise cholesterol.`);
+      }
+      if (conds.includes("kidney") && ((na != null && na >= 300) || (k != null && k >= 500))) {
+        reasons.push(`Kidney Care: check sodium (${na ?? "N/A"} mg) and potassium (${k ?? "N/A"} mg) at ${srv} serving(s).`);
+      }
+
+      const redAlert = reasons.length > 0;
+      const mineralRows = Object.entries(item.minerals).map(([m, val]) => {
+        const display = val == null ? "N/A" : `${+(Number(val) * srv).toFixed(m === "Iron" || m === "Zinc" ? 1 : 0)} mg`;
+        return `<tr><td>${m}</td><td>${display}</td></tr>`;
+      }).join("");
+
+      const reasonsHtml = reasons.length
+        ? `<ul class="reason-list">${reasons.map((r) => `<li>${r}</li>`).join("")}</ul>`
+        : `<div style="font-weight:500; margin-top:6px;">No major warnings triggered for ${srv} serving(s).</div>`;
+      const missingHtml = missing
+        ? `<div style="font-weight:500; margin-top:8px;">Some values are missing for this product (shown as N/A), so check the pack label too.</div>`
+        : "";
+
+      document.getElementById("output").innerHTML = `
+        <div class="card">
+          <div class="${redAlert ? "alert-red" : "alert-ok"}">
+            ${redAlert ? "RED ALERT: NOT GOOD FOR THIS AMOUNT" : "OK FOR THIS AMOUNT"}
+            <div style="font-weight:600; margin-top:6px;">${esc(item.name)} (${srv} × ${esc(basis)})</div>
+            ${reasonsHtml}
+            ${missingHtml}
+          </div>
+          <table>
+            <tr><th>Nutrition (${srv} × ${esc(basis)})</th><th>Amount</th></tr>
+            <tr><td>Calories</td><td>${show(cal, "kcal")}</td></tr>
+            <tr><td>Carbs / Sugar / Fiber</td><td>${show(carbs, "g")} / ${show(sugar, "g")} / ${show(scale(item.fiber), "g")}</td></tr>
+            <tr><td>Protein / Total Fat</td><td>${show(scale(item.protein), "g")} / ${show(scale(item.fat), "g")} (Sat: ${show(satFat, "g")})</td></tr>
+          </table>
+          <table>
+            <tr><th>Minerals (Estimated)</th><th>Amount</th></tr>
+            ${mineralRows}
+          </table>
+          <p class="note">General nutrition estimates for awareness only; verify packaging and consult a doctor for medical guidance.</p>
+        </div>
+      `;
+      status.textContent = `Showing results for: ${item.name}`;
+    };
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>
