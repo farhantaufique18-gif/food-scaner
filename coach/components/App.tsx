@@ -9,6 +9,7 @@ import { ProfileForm } from "./ProfileForm";
 import { ProfileScreen } from "./ProfileScreen";
 import { ProgressScreen } from "./ProgressScreen";
 import { ScanScreen } from "./ScanScreen";
+import { IconChart, IconHome, IconJournal, IconLock, IconScan, IconShield, IconUser, LogoMark } from "./icons";
 import { ErrorBox, Spinner } from "./ui";
 
 export interface Me {
@@ -19,12 +20,12 @@ export interface Me {
 }
 
 export type Tab = "home" | "scan" | "log" | "progress" | "profile";
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: "home", label: "Home", icon: "🏠" },
-  { id: "log", label: "Food Log", icon: "📒" },
-  { id: "scan", label: "Scan", icon: "📸" },
-  { id: "progress", label: "Progress", icon: "📈" },
-  { id: "profile", label: "Profile", icon: "👤" },
+const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
+  { id: "home", label: "Overview", icon: <IconHome /> },
+  { id: "log", label: "Journal", icon: <IconJournal /> },
+  { id: "scan", label: "Scan", icon: <IconScan size={26} /> },
+  { id: "progress", label: "Insights", icon: <IconChart /> },
+  { id: "profile", label: "Profile", icon: <IconUser /> },
 ];
 
 function readTab(): Tab {
@@ -68,7 +69,7 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
-  if (state === "loading") return <main className="page center"><Spinner label="Loading your coach…" /></main>;
+  if (state === "loading") return <main className="page center"><div className="stack" style={{ alignItems: "center" }}><LogoMark size={56} /><Spinner label="Preparing your health dashboard…" /></div></main>;
   if (state === "error") return <main className="page"><ErrorBox message={error} onRetry={load} /></main>;
   if (state === "signed-out" || !me) return <AuthScreen onDone={load} />;
 
@@ -76,9 +77,14 @@ export default function App() {
     return (
       <main className="page">
         <header className="onboard-hero">
-          <div className="logo" aria-hidden>🥗</div>
-          <h1>Your Personal AI Food &amp; Nutrition Coach</h1>
-          <p className="muted">Tell me about yourself and your health. I&apos;ll set your calorie, macro and mineral targets and warn you when a food is not right for you.</p>
+          <LogoMark size={64} />
+          <span className="eyebrow">Health profile setup</span>
+          <h1>Let&apos;s personalise your clinical nutrition plan</h1>
+          <p className="muted">Share a few details about your body and health. We&apos;ll calculate your calorie, macro and mineral targets and flag any food or product that isn&apos;t right for you.</p>
+          <div className="trust-row">
+            <span className="trust"><IconShield size={15} />Private to you</span>
+            <span className="trust"><IconLock size={15} />Photos never stored</span>
+          </div>
         </header>
         <ProfileForm mode="onboarding" onSaved={(profile, targets) => { setMe({ ...me, profile, targets }); setTab("home"); }} />
       </main>
@@ -89,6 +95,13 @@ export default function App() {
 
   return (
     <div className="shell">
+      <header className="appbar">
+        <div className="appbar-inner">
+          <LogoMark size={34} />
+          <div className="brand-name"><b>Food Coach</b><small>Nutrition &amp; Health Intelligence</small></div>
+          <button className="avatar" onClick={() => setTab("profile")} aria-label="Open profile">{(me.profile.name || me.user.email).trim().charAt(0).toUpperCase()}</button>
+        </div>
+      </header>
       <main className="page with-nav">
         <ErrorBoundary key={tab}>
           {tab === "home" && <HomeScreen {...ctx} />}
@@ -128,7 +141,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
     console.error(e);
   }
   render() {
-    if (this.state.failed) return <ErrorBox message="This screen hit a problem." onRetry={() => this.setState({ failed: false })} retryLabel="Reload screen" />;
+    if (this.state.failed) return <ErrorBox message="This screen couldn't load properly." onRetry={() => this.setState({ failed: false })} retryLabel="Reload screen" />;
     return this.props.children;
   }
 }

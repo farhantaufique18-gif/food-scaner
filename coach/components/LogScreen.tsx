@@ -6,7 +6,8 @@ import { emptyNutrients, MEAL_TYPES, NUTRIENT_KEYS, round } from "@/lib/types";
 import type { ScreenProps } from "./App";
 import { useDay } from "./HomeScreen";
 import { MealReport } from "./MealReport";
-import { Bar, Empty, ErrorBox, MEAL_LABEL, Spinner } from "./ui";
+import { IconCamera, IconChevronLeft, IconChevronRight, IconEdit, IconJournal, IconPlus, IconSearch, IconTrash } from "./icons";
+import { Bar, Empty, ErrorBox, MEAL_LABEL, PageTitle, Spinner } from "./ui";
 
 function shift(date: string, n: number) {
   const d = new Date(date + "T12:00:00");
@@ -49,7 +50,7 @@ export function LogScreen({ me, setTab, bump, refreshKey }: ScreenProps) {
     const e = mode.entry;
     return (
       <div className="stack">
-        <h1>Edit meal</h1>
+        <PageTitle eyebrow="Food journal" title="Edit meal" />
         <MealReport items={e.items} mealType={e.meal_type} date={e.date} profile={me.profile} targets={t} consumedToday={minus(data.totals, e)} saveLabel="Save changes" startEditing
           onSave={async (items, mealType) => {
             await api(`/api/entries/${e.id}`, { method: "PUT", json: { date: e.date, meal_type: mealType, items } });
@@ -63,8 +64,8 @@ export function LogScreen({ me, setTab, bump, refreshKey }: ScreenProps) {
   if (mode.kind === "add-review") {
     return (
       <div className="stack">
-        <h1>Add food</h1>
-        <MealReport items={mode.items} mealType={isToday ? mealForNow() : "lunch"} date={date} profile={me.profile} targets={t} consumedToday={data.totals} saveLabel={isToday ? "➕ Add to Today's Food Log" : `➕ Add to ${prettyDate(date)}`} startEditing
+        <PageTitle eyebrow="Food journal" title="Review & add" />
+        <MealReport items={mode.items} mealType={isToday ? mealForNow() : "lunch"} date={date} profile={me.profile} targets={t} consumedToday={data.totals} saveLabel={isToday ? "Add to today's journal" : `Add to ${prettyDate(date)}`} startEditing
           onSave={async (items, mealType) => {
             await api("/api/entries", { method: "POST", json: { date, meal_type: mealType, items } });
             bump(); reload(); setMode({ kind: "list" });
@@ -78,30 +79,30 @@ export function LogScreen({ me, setTab, bump, refreshKey }: ScreenProps) {
   return (
     <div className="stack">
       <div className="date-nav">
-        <button className="icon-btn" onClick={() => setDate(shift(date, -1))} aria-label="Previous day">‹</button>
-        <h1>{isToday ? "Today" : prettyDate(date)}</h1>
-        <button className="icon-btn" onClick={() => setDate(shift(date, 1))} disabled={isToday} aria-label="Next day">›</button>
+        <button className="icon-btn" onClick={() => setDate(shift(date, -1))} aria-label="Previous day"><IconChevronLeft size={18} /></button>
+        <div style={{ textAlign: "center" }}><span className="eyebrow">Food journal</span><h1>{isToday ? "Today" : prettyDate(date)}</h1></div>
+        <button className="icon-btn" onClick={() => setDate(shift(date, 1))} disabled={isToday} aria-label="Next day"><IconChevronRight size={18} /></button>
       </div>
 
       <section className="card stack-sm">
         <Bar label="Calories" value={n.calories} target={t.calorie_target} unit="kcal" />
         <div className="mini-totals">
-          <span>P <b>{round(n.protein)}</b>/{t.protein_target} g</span>
-          <span>C <b>{round(n.carbs)}</b>/{t.carb_target} g</span>
-          <span>F <b>{round(n.fat)}</b>/{t.fat_target} g</span>
+          <span>Protein <b>{round(n.protein)}</b>/{t.protein_target} g</span>
+          <span>Carbs <b>{round(n.carbs)}</b>/{t.carb_target} g</span>
+          <span>Fat <b>{round(n.fat)}</b>/{t.fat_target} g</span>
           <span>Fibre <b>{round(n.fiber)}</b>/{t.fiber_target} g</span>
-          <span className={n.sodium > t.sodium_limit ? "text-danger" : ""}>Na <b>{round(n.sodium)}</b>/{t.sodium_limit} mg</span>
+          <span className={n.sodium > t.sodium_limit ? "text-danger" : ""}>Sodium <b>{round(n.sodium)}</b>/{t.sodium_limit} mg</span>
           <span className={n.sugar > t.sugar_limit ? "text-danger" : ""}>Sugar <b>{round(n.sugar)}</b>/{t.sugar_limit} g</span>
         </div>
       </section>
 
       <div className="row">
-        <button className="btn btn-primary grow" onClick={() => setTab("scan")} disabled={!isToday} title={isToday ? "" : "Photo scans are added to today"}>📸 Add by photo</button>
-        <button className="btn btn-secondary grow" onClick={() => setMode({ kind: "add" })}>✍️ Add manually</button>
+        <button className="btn btn-primary grow" onClick={() => setTab("scan")} disabled={!isToday} title={isToday ? "" : "Photo scans are added to today"}><IconCamera size={18} />Scan a meal</button>
+        <button className="btn btn-secondary grow" onClick={() => setMode({ kind: "add" })}><IconEdit size={17} />Add by hand</button>
       </div>
       {actionError && <ErrorBox message={actionError} />}
 
-      {data.entries.length === 0 && <Empty icon="📒" title="Nothing logged" text={isToday ? "Your meals for today will appear here." : "No food was logged on this day."} />}
+      {data.entries.length === 0 && <Empty icon={<IconJournal size={26} />} title="No meals recorded yet" text={isToday ? "Your meals for today will appear here." : "No food was logged on this day."} />}
 
       {MEAL_TYPES.map((m) => {
         const list = data.entries.filter((e) => e.meal_type === m);
@@ -127,7 +128,7 @@ export function LogScreen({ me, setTab, bump, refreshKey }: ScreenProps) {
                   ) : (
                     <div className="entry-actions">
                       <button className="btn btn-small" onClick={() => setMode({ kind: "edit", entry: e })}>Edit</button>
-                      <button className="btn btn-small btn-ghost" onClick={() => setConfirmId(e.id)} aria-label={`Delete ${e.food_name}`}>🗑</button>
+                      <button className="btn btn-small btn-ghost" onClick={() => setConfirmId(e.id)} aria-label={`Delete ${e.food_name}`}><IconTrash size={16} /></button>
                     </div>
                   )}
                 </li>
@@ -177,17 +178,17 @@ function ManualAdd({ onCancel, onPicked }: { onCancel: () => void; onPicked: (it
 
   return (
     <div className="stack">
-      <h1>Add food manually</h1>
+      <PageTitle eyebrow="Food journal" title="Add food by hand" sub="Search a verified nutrition database, or enter the values from a label." />
       {!custom ? (
         <>
           <form className="row" onSubmit={search}>
             <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search food or type a barcode, e.g. 'boiled egg'" autoFocus />
-            <button className="btn btn-primary" disabled={busy}>Search</button>
+            <button className="btn btn-primary" disabled={busy}><IconSearch size={17} />Search</button>
           </form>
           <p className="tiny muted">Searches the USDA FoodData Central database (barcodes: Open Food Facts).</p>
           {busy && <Spinner label="Searching nutrition database…" />}
           {error && <ErrorBox message={error} onRetry={q.trim().length >= 2 ? () => search() : undefined} />}
-          {results && results.length === 0 && <Empty icon="🔎" title="No matches" text="Try a simpler word (e.g. 'rice cooked'), or enter values yourself." />}
+          {results && results.length === 0 && <Empty icon={<IconSearch size={26} />} title="No matches" text="Try a simpler word (e.g. 'rice cooked'), or enter values yourself." />}
           {results && results.length > 0 && (
             <ul className="result-list">
               {results.map((r) => (
@@ -200,7 +201,7 @@ function ManualAdd({ onCancel, onPicked }: { onCancel: () => void; onPicked: (it
               ))}
             </ul>
           )}
-          <button className="btn btn-secondary btn-block" onClick={() => { setCustom(true); setError(""); }}>Enter values from a label instead</button>
+          <button className="btn btn-secondary btn-block" onClick={() => { setCustom(true); setError(""); }}><IconPlus size={17} />Enter values from a label instead</button>
         </>
       ) : (
         <section className="card stack-sm">

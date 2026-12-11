@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { IconAlert, IconRefresh } from "./icons";
 
 export function Spinner({ label }: { label?: string }) {
   return (
@@ -13,18 +14,40 @@ export function Spinner({ label }: { label?: string }) {
 export function ErrorBox({ message, onRetry, retryLabel = "Try again" }: { message: string; onRetry?: () => void; retryLabel?: string }) {
   return (
     <div className="error-box" role="alert">
-      <p>{message}</p>
-      {onRetry && <button className="btn btn-secondary" onClick={onRetry}>{retryLabel}</button>}
+      <div className="row"><IconAlert size={20} /><p>{message}</p></div>
+      {onRetry && <button className="btn btn-secondary btn-small" onClick={onRetry}><IconRefresh size={16} />{retryLabel}</button>}
     </div>
   );
 }
 
-export function Empty({ icon, title, text, action }: { icon: string; title: string; text: string; action?: ReactNode }) {
+export function Empty({ icon, title, text, action }: { icon: ReactNode; title: string; text: string; action?: ReactNode }) {
   return (
     <div className="empty">
       <div className="empty-icon" aria-hidden>{icon}</div>
       <h3>{title}</h3>
       <p className="muted">{text}</p>
+      {action}
+    </div>
+  );
+}
+
+/** Page heading with a small uppercase label above it. */
+export function PageTitle({ eyebrow, title, sub }: { eyebrow?: string; title: ReactNode; sub?: ReactNode }) {
+  return (
+    <header className="page-title">
+      {eyebrow && <span className="eyebrow">{eyebrow}</span>}
+      <h1>{title}</h1>
+      {sub && <p>{sub}</p>}
+    </header>
+  );
+}
+
+/** Card header: tinted icon tile + title (+ optional right-side action). */
+export function CardHead({ icon, title, tone, action }: { icon: ReactNode; title: ReactNode; tone?: "teal" | "ok" | "warn" | "danger"; action?: ReactNode }) {
+  return (
+    <div className="card-head">
+      <span className={`ico ${tone ?? ""}`} aria-hidden>{icon}</span>
+      <h2>{title}</h2>
       {action}
     </div>
   );
@@ -58,14 +81,20 @@ export function Ring({ value, target, size = 150 }: { value: number; target: num
   const over = value > target;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${Math.round(value)} of ${target} calories`}>
+      <defs>
+        <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#0b5fa5" />
+          <stop offset="1" stopColor="#14b8a6" />
+        </linearGradient>
+      </defs>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth="12" />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={over ? "var(--danger)" : "var(--brand)"} strokeWidth="12" strokeLinecap="round"
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={over ? "var(--danger)" : "url(#ringGrad)"} strokeWidth="12" strokeLinecap="round"
         strokeDasharray={`${c * pct} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
-      <text x="50%" y="46%" textAnchor="middle" className="ring-big">{Math.round(value)}</text>
+      <text x="50%" y="47%" textAnchor="middle" className="ring-big">{Math.round(value)}</text>
       <text x="50%" y="62%" textAnchor="middle" className="ring-small">of {target} kcal</text>
     </svg>
   );
 }
 
 export const MEAL_LABEL: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
-export const SOURCE_LABEL: Record<string, string> = { usda: "USDA database", label: "Manufacturer label", ai_estimate: "AI estimate", manual: "Entered by you" };
+export const SOURCE_LABEL: Record<string, string> = { usda: "USDA verified", label: "Manufacturer label", ai_estimate: "AI estimate", manual: "Entered by you" };

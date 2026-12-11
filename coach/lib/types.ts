@@ -145,6 +145,7 @@ export interface HealthAlert {
 }
 
 export interface AnalysisResult {
+  kind?: "food";
   items: FoodItem[];
   totals: Nutrients;
   total_grams: number;
@@ -180,4 +181,12 @@ export function sumNutrients(list: Nutrients[]): Nutrients {
 export function round(v: number, dp = 0): number {
   const f = 10 ** dp;
   return Math.round((v + Number.EPSILON) * f) / f;
+}
+
+/** Result of scanning a non-food product (supplement, medicine, cream...). */
+export interface ProductScanResult {
+  kind: "product";
+  product: import("./ai/schema").ProductInfo;
+  reference: { name: string; category: string; ingredients: string; use: string } | null;
+  is_demo: boolean;
 }

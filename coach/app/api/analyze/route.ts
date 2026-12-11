@@ -1,9 +1,10 @@
-import { AiError, analyzeFoodImage, isMockAi } from "@/lib/ai/analyze";
+import { AiError, analyzeImage, isMockAi } from "@/lib/ai/analyze";
 import { errorResponse, handle, HttpError, ok } from "@/lib/api";
 import { requireUserId } from "@/lib/auth";
 import { resolveItem } from "@/lib/nutrition";
+import { matchReference } from "@/lib/products/reference";
 import { itemsTotals, requireProfile } from "@/lib/service";
-import type { AnalysisResult, FoodItem } from "@/lib/types";
+import type { AnalysisResult, FoodItem, ProductScanResult } from "@/lib/types";
 import { round } from "@/lib/types";
 
 export const maxDuration = 60;
@@ -32,14 +33,32 @@ export const POST = handle(async (req: Request) => {
 
   let vision;
   try {
-    vision = await analyzeFoodImage({ image: bytes, mediaType: file.type, profile, userNote: note || undefined });
+    vision = await analyzeImage({ image: bytes, mediaType: file.type, profile, userNote: note || undefined });
   } catch (e) {
     if (e instanceof AiError) return errorResponse(new HttpError(e.code === "ai_not_configured" ? 503 : 502, e.message, e.code));
     throw e;
   }
 
-  if (!vision.is_food || vision.items.length === 0) {
-    throw new HttpError(422, vision.image_problem ? `No food found — the photo looks ${vision.image_problem}. Try again with better light.` : "No food was found in this photo. Try a clearer photo of your plate.", "no_food");
+  if (vision.scan_type === "product" && vision.product) {
+    const p = vision.product;
+    const ref = matchReference(p.name, p.brand);
+    const result: ProductScanResult = {
+      kind: "product",
+      product: p,
+      reference: ref ? { name: ref.name, category: ref.category, ingredients: ref.ingredients, use: ref.use } : null,
+      is_demo: isMockAi(),
+    };
+    return ok(result);
+  }
+
+  if (vision.scan_type !== "food" || vision.items.length === 0) {
+    throw new HttpError(
+      422,
+      vision.image_problem
+        ? `We couldn't read this photo — it looks ${vision.image_problem}. Please try again in better light.`
+        : "We couldn't recognise a food or health product in this photo. Try a clearer, closer photo of the plate or the product label.",
+      "no_food",
+    );
   }
 
   const resolved = await Promise.all(
@@ -67,6 +86,7 @@ export const POST = handle(async (req: Request) => {
 
   const lowConfidence = vision.items.filter((i) => i.confidence < 0.5).map((i) => i.name);
   const result: AnalysisResult & { warnings: string[] } = {
+    kind: "food",
     items,
     totals,
     total_grams: totalGrams,

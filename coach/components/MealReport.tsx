@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 import { checkMeal } from "@/lib/health";
 import type { AnalysisResult, FoodItem, MealType, Nutrients, Profile, Targets } from "@/lib/types";
 import { MEAL_TYPES, round, scaleNutrients, sumNutrients } from "@/lib/types";
-import { MEAL_LABEL, SOURCE_LABEL } from "./ui";
+import { IconAlert, IconCheck, IconClose, IconEdit, IconHelp, IconInfo, IconPlate, IconPulse, IconShield, IconTarget, IconTick } from "./icons";
+import { CardHead, MEAL_LABEL, SOURCE_LABEL } from "./ui";
 
 type Extra = Partial<Pick<AnalysisResult, "benefits" | "concerns" | "allergen_flags" | "diet_conflicts" | "clarification_question" | "is_demo" | "source_summary">> & { warnings?: string[] };
 
@@ -69,24 +70,28 @@ export function MealReport(props: {
     }
   }
 
-  const verdictText = check.verdict === "danger" ? "⚠️ NOT GOOD FOR YOU IN THIS AMOUNT" : check.verdict === "warning" ? "Okay, but watch the amount" : "✓ Good choice for you";
+  const verdictText = check.verdict === "danger" ? "Not advised for you in this amount" : check.verdict === "warning" ? "Acceptable, but watch the portion" : "A good choice for you";
+  const verdictIcon = check.verdict === "danger" ? <IconAlert size={22} /> : check.verdict === "warning" ? <IconInfo size={22} /> : <IconShield size={22} />;
 
   return (
     <div className="stack">
-      {x.is_demo && <div className="demo-banner">DEMO result (development mock AI) — not a real analysis</div>}
+      {x.is_demo && <div className="demo-banner">Demo result from the test AI. This is not a real analysis.</div>}
 
       <section className={`verdict ${check.verdict}`} aria-live="polite">
-        <div className="verdict-title">{verdictText}</div>
-        <div className="verdict-food">{items.map((i) => i.name).join(" + ") || "No items"}</div>
-        <div className="verdict-meta">~{Math.round(grams)} g · confidence {Math.round(confidence * 100)}%</div>
+        <span className={`ico lg ${check.verdict === "danger" ? "danger" : check.verdict === "warning" ? "warn" : "ok"}`} aria-hidden>{verdictIcon}</span>
+        <div>
+          <div className="verdict-title">{verdictText}</div>
+          <div className="verdict-food">{items.map((i) => i.name).join(" + ") || "No items"}</div>
+          <div className="verdict-meta">About {Math.round(grams)} g · analysis confidence {Math.round(confidence * 100)}%</div>
+        </div>
       </section>
 
       {check.alerts.length > 0 && (
         <section className="alerts">
           {check.alerts.map((a, i) => (
             <div key={i} className={`alert ${a.level}`}>
-              <b>{a.title}</b>
-              <p>{a.message}</p>
+              {a.level === "good" ? <IconCheck size={18} /> : a.level === "info" ? <IconInfo size={18} /> : <IconAlert size={18} />}
+              <div><b>{a.title}</b><p>{a.message}</p></div>
             </div>
           ))}
         </section>
@@ -94,7 +99,7 @@ export function MealReport(props: {
 
       {x.clarification_question && props.onClarify && (
         <section className="card clarify">
-          <b>🤔 {x.clarification_question}</b>
+          <CardHead icon={<IconHelp size={18} />} title={x.clarification_question} />
           <div className="row">
             <input value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Your answer, e.g. 'fried in ghee, 2 rotis'" maxLength={300} />
             <button className="btn btn-secondary" disabled={!answer.trim()} onClick={() => props.onClarify!(answer.trim())}>Update</button>
@@ -103,23 +108,20 @@ export function MealReport(props: {
       )}
 
       <section className="card">
-        <div className="row-between">
-          <h2>Foods &amp; portions</h2>
-          <button className="btn btn-small" onClick={() => setEditing((e) => !e)}>{editing ? "Done" : "✏️ Edit Portion"}</button>
-        </div>
+        <CardHead icon={<IconPlate size={18} />} title="Foods & portions" action={<button className="btn btn-small" onClick={() => setEditing((e) => !e)}>{editing ? <><IconTick size={15} />Done</> : <><IconEdit size={15} />Adjust portions</>}</button>} />
         <ul className="item-list">
           {items.map((it, idx) => (
             <li key={idx}>
               <div className="item-main">
                 <b>{it.name}</b>
-                <small className={`src src-${it.source}`}>{SOURCE_LABEL[it.source]}{it.source === "ai_estimate" ? " — estimate" : ""}</small>
+                <small className={`src src-${it.source}`}>{SOURCE_LABEL[it.source]}</small>
                 <small className="muted">{it.source_detail}</small>
               </div>
               {editing ? (
                 <div className="item-edit">
                   <input type="number" inputMode="numeric" min={1} max={5000} value={gramsText[idx]} onChange={(e) => setGrams(idx, e.target.value)} aria-label={`Grams of ${it.name}`} className={Number(gramsText[idx]) > 0 && Number(gramsText[idx]) <= 5000 ? "" : "invalid"} />
                   <span>g</span>
-                  <button className="icon-btn" onClick={() => removeItem(idx)} aria-label={`Remove ${it.name}`}>✕</button>
+                  <button className="icon-btn" onClick={() => removeItem(idx)} aria-label={`Remove ${it.name}`}><IconClose size={16} /></button>
                 </div>
               ) : (
                 <span className="item-g">{Math.round(it.grams)} g<br /><small className="muted">{Math.round(scaleNutrients(it.per100g, it.grams).calories)} kcal</small></span>
@@ -140,7 +142,7 @@ export function MealReport(props: {
       </section>
 
       <section className="card">
-        <h2>Nutrition for this portion</h2>
+        <CardHead icon={<IconPulse size={18} />} title="Nutrition for this portion" tone="teal" />
         <div className="kcal-hero"><b>{Math.round(totals.calories)}</b> kcal <span className="muted small">= {Math.round((totals.calories / t.calorie_target) * 100)}% of your day</span></div>
         <div className="macro-grid">
           <Macro label="Protein" v={totals.protein} unit="g" target={t.protein_target} />
@@ -156,7 +158,7 @@ export function MealReport(props: {
             <NRow label="Sodium (salt)" v={totals.sodium} unit="mg" target={t.sodium_limit} limit />
           </tbody>
         </table>
-        <h3>Minerals</h3>
+        <h3 className="small-head">Minerals</h3>
         <table className="ntable">
           <tbody>
             <NRow label="Potassium" v={totals.potassium} unit="mg" target={t.potassium_limit ?? t.potassium_goal} limit={!!t.potassium_limit} />
@@ -172,20 +174,20 @@ export function MealReport(props: {
 
       {(x.benefits?.length || x.concerns?.length) ? (
         <section className="card two-col">
-          <div><h3>✅ Benefits</h3><ul>{x.benefits?.map((b) => <li key={b}>{b}</li>)}</ul></div>
-          <div><h3>⚠️ Possible concerns</h3><ul>{x.concerns?.length ? x.concerns.map((c) => <li key={c}>{c}</li>) : <li className="muted">None noted</li>}</ul></div>
+          <div><h3><IconCheck size={17} /> Benefits</h3><ul>{x.benefits?.map((b) => <li key={b}>{b}</li>)}</ul></div>
+          <div><h3><IconAlert size={17} /> Points to watch</h3><ul>{x.concerns?.length ? x.concerns.map((c) => <li key={c}>{c}</li>) : <li className="muted">None noted</li>}</ul></div>
         </section>
       ) : null}
 
       <section className="card">
-        <h3>🍽️ Better portion</h3>
+        <CardHead icon={<IconPlate size={18} />} title="Suggested portion" tone="ok" />
         {check.better_portion_grams ? (
           <>
             <p>About <b>{check.better_portion_grams} g</b> instead of {Math.round(grams)} g. {check.better_portion_reason}</p>
             <button className="btn btn-small" onClick={() => { scaleAll(check.better_portion_grams! / grams); setEditing(true); }}>Use {check.better_portion_grams} g</button>
           </>
         ) : <p>This portion is fine for you.</p>}
-        <h3>🎯 Recommendation for your goal</h3>
+        <h3 className="small-head" style={{ display: "flex", gap: 6, alignItems: "center" }}><IconTarget size={15} />Recommendation for your goal</h3>
         <p>{check.recommendation}</p>
       </section>
 

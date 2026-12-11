@@ -1,5 +1,5 @@
 import { ok } from "@/lib/api";
-import { aiModelId, analyzeFoodImage, isMockAi, pingAi } from "@/lib/ai/analyze";
+import { aiModelId, analyzeImage, isMockAi, pingAi } from "@/lib/ai/analyze";
 import { resolveItem } from "@/lib/nutrition";
 import type { Profile } from "@/lib/types";
 import { databaseUrl, getRepo } from "@/lib/db";
@@ -62,9 +62,9 @@ export async function GET(req: Request) {
       const bytes = new Uint8Array(await res.arrayBuffer());
       const profile: Profile = { user_id: "selftest", name: "", weight: 80, height: 172, age: 45, sex: "male", activity_level: "light", goal: "lose", dietary_preferences: "none", allergies: ["peanuts"], conditions: ["diabetes", "hypertension"], manual_targets: false, calorie_target: 0, protein_target: 0, carb_target: 0, fat_target: 0, fiber_target: 0, updated_at: "" };
       const t0 = Date.now();
-      const v = await analyzeFoodImage({ image: bytes, mediaType: type, profile });
+      const v = await analyzeImage({ image: bytes, mediaType: type, profile });
       const items = await Promise.all(v.items.map((it) => resolveItem({ name: it.name, database_query: it.database_query, grams: it.estimated_grams, confidence: it.confidence, ingredients: it.ingredients, barcode: it.barcode, purine_level: it.purine_level, ai_per100g: it.estimated_per_100g })));
-      photo = { ms: Date.now() - t0, is_food: v.is_food, items: items.map((r) => ({ name: r.item.name, grams: r.item.grams, kcal100: r.item.per100g.calories, sodium100: r.item.per100g.sodium, source: r.item.source_detail, warnings: r.warnings })), benefits: v.benefits, concerns: v.concerns, clarification: v.clarification_question };
+      photo = { ms: Date.now() - t0, scan_type: v.scan_type, product: v.product, items: items.map((r) => ({ name: r.item.name, grams: r.item.grams, kcal100: r.item.per100g.calories, sodium100: r.item.per100g.sodium, source: r.item.source_detail, warnings: r.warnings })), benefits: v.benefits, concerns: v.concerns, clarification: v.clarification_question };
     } catch (e) {
       photo = { error: (e as Error).message.slice(0, 300) };
     }

@@ -5,6 +5,7 @@ import type { VisionResult } from "./schema";
 export function mockVision(): VisionResult {
   const z = { cholesterol: 0, potassium: 0, calcium: 0, iron: 0, magnesium: 0, zinc: 0, phosphorus: 0 };
   return {
+    scan_type: "food",
     is_food: true,
     image_problem: null,
     items: [
@@ -24,5 +25,6 @@ export function mockVision(): VisionResult {
     allergen_flags: [],
     diet_conflicts: [],
     clarification_question: null,
+    product: null,
   };
 }

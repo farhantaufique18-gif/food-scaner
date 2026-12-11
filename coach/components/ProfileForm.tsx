@@ -5,6 +5,8 @@ import { calculateTargets, describeGoal } from "@/lib/engine";
 import { CONDITION_INFO } from "@/lib/health";
 import type { ActivityLevel, Condition, Diet, Goal, Profile, Sex, Targets } from "@/lib/types";
 import { CONDITIONS } from "@/lib/types";
+import { IconHeart, IconInfo, IconLeaf, IconTarget, IconUser } from "./icons";
+import { CardHead } from "./ui";
 
 const ACTIVITY: { id: ActivityLevel; label: string }[] = [
   { id: "sedentary", label: "Sedentary — desk job, little exercise" },
@@ -76,7 +78,7 @@ export function ProfileForm({ mode, initial, onSaved }: { mode: "onboarding" | "
   return (
     <form className="stack" onSubmit={submit} noValidate>
       <section className="card">
-        <h2>About you</h2>
+        <CardHead icon={<IconUser size={18} />} title="About you" />
         <label className="field"><span>Name (optional)</span><input value={f.name} onChange={(e) => set("name", e.target.value)} maxLength={60} /></label>
         <div className="grid3">
           <label className="field"><span>Weight (kg)</span><input inputMode="decimal" type="number" min={25} max={300} step="0.1" value={f.weight} onChange={(e) => set("weight", e.target.value)} required /></label>
@@ -95,7 +97,7 @@ export function ProfileForm({ mode, initial, onSaved }: { mode: "onboarding" | "
       </section>
 
       <section className="card">
-        <h2>Health conditions <span className="muted small">बीमारियाँ</span></h2>
+        <CardHead icon={<IconHeart size={18} />} title={<>Health conditions <span className="muted small">बीमारियाँ</span></>} tone="danger" />
         <p className="muted small">Choose all that apply. Scanned foods will be checked against these and you&apos;ll get a red alert when a food is not right for you.</p>
         <div className="chips">
           {CONDITIONS.map((c) => (
@@ -108,7 +110,7 @@ export function ProfileForm({ mode, initial, onSaved }: { mode: "onboarding" | "
       </section>
 
       <section className="card">
-        <h2>Food preferences</h2>
+        <CardHead icon={<IconLeaf size={18} />} title="Diet & allergies" tone="ok" />
         <label className="field"><span>Dietary preference</span>
           <select value={f.dietary_preferences} onChange={(e) => set("dietary_preferences", e.target.value as Diet)}>{(Object.keys(DIET_LABEL) as Diet[]).map((d) => <option key={d} value={d}>{DIET_LABEL[d]}</option>)}</select>
         </label>
@@ -117,7 +119,7 @@ export function ProfileForm({ mode, initial, onSaved }: { mode: "onboarding" | "
 
       {preview && (
         <section className="card targets-preview">
-          <h2>Your estimated daily targets</h2>
+          <CardHead icon={<IconTarget size={18} />} title="Your personal daily targets" tone="teal" />
           <p className="muted small">BMR {preview.bmr} kcal · maintenance (TDEE) {preview.tdee} kcal. {describeGoal(f.goal, preview)}</p>
           <div className="tgrid">
             <div><b>{f.manual_targets && f.calorie_target ? f.calorie_target : preview.calorie_target}</b><span>kcal</span></div>
@@ -129,7 +131,7 @@ export function ProfileForm({ mode, initial, onSaved }: { mode: "onboarding" | "
             <div><b>{preview.sugar_limit} g</b><span>sugar max</span></div>
             <div><b>{preview.saturated_fat_limit} g</b><span>sat. fat max</span></div>
           </div>
-          {preview.notes.map((n) => <p key={n} className="note">ℹ️ {n}</p>)}
+          {preview.notes.map((n) => <p key={n} className="note" style={{ display: "flex", gap: 8 }}><IconInfo size={16} style={{ flexShrink: 0, marginTop: 2, color: "var(--brand)" }} />{n}</p>)}
           <p className="tiny muted">Estimates (Mifflin–St Jeor formula). Not medical advice — follow your doctor&apos;s targets if they differ.</p>
 
           {mode === "edit" && (
@@ -154,7 +156,7 @@ export function ProfileForm({ mode, initial, onSaved }: { mode: "onboarding" | "
       )}
 
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button className="btn btn-primary btn-block btn-lg" disabled={busy}>{busy ? "Saving…" : mode === "onboarding" ? "Calculate my targets & start" : saved ? "Saved ✓" : "Save changes"}</button>
+      <button className="btn btn-primary btn-block btn-lg" disabled={busy}>{busy ? "Saving…" : mode === "onboarding" ? "Calculate my targets & start" : saved ? "Changes saved" : "Save changes"}</button>
     </form>
   );
 }

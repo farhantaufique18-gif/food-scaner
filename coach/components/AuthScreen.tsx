@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { api } from "@/lib/client";
+import { IconFlask, IconLock, IconPill, IconShield, LogoMark } from "./icons";
 
 export function AuthScreen({ onDone }: { onDone: () => void }) {
   const [mode, setMode] = useState<"signup" | "login">("signup");
@@ -27,9 +28,15 @@ export function AuthScreen({ onDone }: { onDone: () => void }) {
   return (
     <main className="page auth">
       <div className="onboard-hero">
-        <div className="logo" aria-hidden>🥗</div>
-        <h1>Your Personal AI Food &amp; Nutrition Coach</h1>
-        <p className="muted">Snap your meal. Get calories, macros, minerals and health alerts for your conditions.</p>
+        <LogoMark size={64} />
+        <span className="eyebrow">Food Coach</span>
+        <h1>Clinical-grade insight for everything you eat and take</h1>
+        <p className="muted">Scan a meal for calories, macros and minerals, or scan a supplement, medicine or cream to see its uses, benefits and cautions, all checked against your health profile.</p>
+        <div className="trust-row">
+          <span className="trust"><IconFlask size={15} />USDA nutrition data</span>
+          <span className="trust"><IconPill size={15} />Product insights</span>
+          <span className="trust"><IconShield size={15} />Health-aware alerts</span>
+        </div>
       </div>
       <form className="card" onSubmit={submit} noValidate>
         <div className="seg" role="tablist">
@@ -45,8 +52,8 @@ export function AuthScreen({ onDone }: { onDone: () => void }) {
           <input type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" />
         </label>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}</button>
-        <p className="tiny muted">Your food photos are analysed and not stored. Your data is private to your account.</p>
+        <button className="btn btn-primary btn-block btn-lg" disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create my account" : "Sign in securely"}</button>
+        <p className="tiny muted row"><IconLock size={14} />Photos are analysed and never stored. Your health data stays private to your account.</p>
       </form>
     </main>
   );

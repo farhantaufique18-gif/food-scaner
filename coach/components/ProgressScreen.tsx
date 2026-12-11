@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api, localDate } from "@/lib/client";
 import type { Nutrients, Profile, Targets, WeightLog } from "@/lib/types";
 import type { ScreenProps } from "./App";
-import { Empty, ErrorBox, Spinner } from "./ui";
+import { IconChart, IconPulse, IconTarget, IconUser } from "./icons";
+import { CardHead, Empty, ErrorBox, PageTitle, Spinner } from "./ui";
 
 interface ProgressData { days: { date: string; logged: boolean; totals: Nutrients }[]; weights: WeightLog[]; targets: Targets; profile: Profile }
 
@@ -24,7 +25,7 @@ export function ProgressScreen({ refreshKey, bump }: ScreenProps) {
     if (!(v >= 25 && v <= 300)) return setWMsg("Enter a weight between 25 and 300 kg.");
     try {
       await api("/api/weights", { method: "POST", json: { date: localDate(), weight: v } });
-      setW(""); setWMsg("Saved ✓"); bump(); load();
+      setW(""); setWMsg("Weight saved"); bump(); load();
     } catch (err) { setWMsg((err as Error).message); }
   }
 
@@ -52,11 +53,11 @@ export function ProgressScreen({ refreshKey, bump }: ScreenProps) {
 
   return (
     <div className="stack">
-      <h1>Progress</h1>
+      <PageTitle eyebrow="Insights" title="Your health trends" sub="How your intake compares with your personal targets." />
 
       <section className="card">
-        <h2>Calories — last 7 days</h2>
-        {logged.length === 0 ? <Empty icon="📊" title="No data yet" text="Log meals for a few days to see your trend." /> : (
+        <CardHead icon={<IconChart size={18} />} title="Calories over the last 7 days" />
+        {logged.length === 0 ? <Empty icon={<IconChart size={26} />} title="Not enough data yet" text="Record your meals for a few days to see your trend." /> : (
           <>
             <svg viewBox="0 0 320 170" className="chart" role="img" aria-label="Calories per day for the last 7 days">
               {(() => {
@@ -90,7 +91,7 @@ export function ProgressScreen({ refreshKey, bump }: ScreenProps) {
       </section>
 
       <section className="card">
-        <h2>Today</h2>
+        <CardHead icon={<IconPulse size={18} />} title="Today at a glance" tone="teal" />
         <div className="stat-row">
           <div><b>{Math.round((today.calories / t.calorie_target) * 100)}%</b><span>of calories</span></div>
           <div><b>{Math.round((today.protein / t.protein_target) * 100)}%</b><span>of protein</span></div>
@@ -100,7 +101,7 @@ export function ProgressScreen({ refreshKey, bump }: ScreenProps) {
 
       {macroSum > 0 && (
         <section className="card">
-          <h2>Macro distribution (7-day average)</h2>
+          <CardHead icon={<IconTarget size={18} />} title="Macronutrient balance (7-day average)" />
           <div className="donut-row">
             <div className="donut" style={{ background: `conic-gradient(var(--p) 0 ${pP}%, var(--c) ${pP}% ${pP + pC}%, var(--f) ${pP + pC}% 100%)` }} role="img" aria-label="Macro split" />
             <ul className="legend">
@@ -114,12 +115,12 @@ export function ProgressScreen({ refreshKey, bump }: ScreenProps) {
       )}
 
       <section className="card">
-        <h2>Weight &amp; goal</h2>
+        <CardHead icon={<IconUser size={18} />} title="Weight & goal" tone="ok" />
         <p className="status info">{goalMsg}</p>
         {weights.length >= 2 && <WeightChart weights={weights} />}
         <form className="row" onSubmit={logWeight}>
           <input className="grow" type="number" step="0.1" inputMode="decimal" value={w} onChange={(e) => setW(e.target.value)} placeholder={`Today's weight (kg) — last ${lastW}`} />
-          <button className="btn btn-primary">Log</button>
+          <button className="btn btn-primary">Save</button>
         </form>
         {wMsg && <p className="small">{wMsg}</p>}
       </section>
