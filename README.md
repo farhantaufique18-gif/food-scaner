@@ -9,3 +9,10 @@ Scan a snack barcode with your phone camera (or type a food name) and see calori
 Live app: https://farhantaufique18-gif.github.io/food-scaner/
 
 General nutrition information for awareness only — not medical advice.
+
+---
+
+## Food Coach (full app) — `coach/`
+
+AI Food & Nutrition Coach with accounts, AI photo analysis, USDA nutrition data, minerals,
+disease alerts, food log and progress. Hosted on Vercel. See [coach/README.md](coach/README.md).
