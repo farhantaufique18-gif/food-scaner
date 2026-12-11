@@ -79,6 +79,6 @@ export async function analyzeFoodImage(opts: {
 /** Cheap text-only check used by the health endpoint. */
 export async function pingAi(modelId?: string): Promise<boolean> {
   if (isMockAi()) return true;
-  const r = await generateText({ model: gatewayModel(modelId), prompt: "Reply with OK", maxOutputTokens: 5, abortSignal: AbortSignal.timeout(20_000) });
+  const r = await generateText({ model: gatewayModel(modelId), prompt: "Reply with OK", maxOutputTokens: 200, abortSignal: AbortSignal.timeout(20_000) });
   return r.text.length > 0;
 }

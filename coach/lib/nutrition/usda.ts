@@ -51,7 +51,7 @@ export async function searchUsdaList(query: string, signal?: AbortSignal, pageSi
   url.searchParams.set("pageSize", String(pageSize));
   url.searchParams.set("dataType", "Foundation,SR Legacy,Survey (FNDDS)");
   const res = await fetch(url, { signal, headers: { Accept: "application/json" } });
-  if (!res.ok) throw new Error(`USDA API error ${res.status}`);
+  if (!res.ok) throw new Error(`USDA API error ${res.status}: ${(await res.text().catch(() => "")).slice(0, 120)}`);
   const data = (await res.json()) as { foods?: FdcFood[] };
   return (data.foods ?? []).map(parseFdcFood).filter((m): m is UsdaMatch => !!m);
 }
